@@ -1603,46 +1603,21 @@
 
     <script>
         function sortTable(n) {
-            var table, rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
-            table = document.getElementById("adventureTable");
-            switching = true;
-            dir = "asc"; 
-            while (switching) {
-                switching = false;
-                rows = table.rows;
-                for (i = 1; i < (rows.length - 1); i++) {
-                    shouldSwitch = false;
-                    x = rows[i].getElementsByTagName("TD")[n];
-                    y = rows[i + 1].getElementsByTagName("TD")[n];
-                    
-                    let valX = x.innerText.toLowerCase();
-                    let valY = y.innerText.toLowerCase();
+            const tbody = document.querySelector("#adventureTable tbody");
+            const rows = Array.from(tbody.rows);
 
-                    if(n === 1) { // Lógica numérica para columna Nota
-                        if (dir == "asc") {
-                            if (parseFloat(valX) > parseFloat(valY)) { shouldSwitch = true; break; }
-                        } else {
-                            if (parseFloat(valX) < parseFloat(valY)) { shouldSwitch = true; break; }
-                        }
-                    } else {
-                        if (dir == "asc") {
-                            if (valX > valY) { shouldSwitch = true; break; }
-                        } else {
-                            if (valX < valY) { shouldSwitch = true; break; }
-                        }
-                    }
-                }
-                if (shouldSwitch) {
-                    rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
-                    switching = true;
-                    switchcount ++;
-                } else {
-                    if (switchcount == 0 && dir == "asc") {
-                        dir = "desc";
-                        switching = true;
-                    }
-                }
-            }
+            const compare = (a, b) => {
+                const x = a.cells[n].textContent.trim();
+                const y = b.cells[n].textContent.trim();
+                if (n === 1) return (parseFloat(x) || 0) - (parseFloat(y) || 0);
+                return x.localeCompare(y, "es", { sensitivity: "base" });
+            };
+
+            // Si ya está en orden ascendente, se invierte
+            const isAsc = rows.every((row, i) => i === 0 || compare(rows[i - 1], row) <= 0);
+            rows.sort((a, b) => isAsc ? compare(b, a) : compare(a, b));
+
+            tbody.append(...rows);
         }
 
         function openSearch() {
