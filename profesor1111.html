@@ -191,6 +191,17 @@
   .boton .texto { flex: 1; }
   .boton .flecha { color: var(--latón); font-size: 26px; flex: none; }
 
+  /* Botón con clave todavía sin desbloquear: fondo rojo */
+  .boton.con-clave {
+    background: linear-gradient(180deg, #8a2d26, #561b17);
+    border-color: #e8806f;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 4px 0 #3f1411, 0 8px 14px rgba(0,0,0,.4);
+  }
+  .boton.con-clave:active {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 0 0 #3f1411, 0 2px 6px rgba(0,0,0,.4);
+  }
+  .boton.con-clave .flecha { color: #ffd9d2; }
+
   /* ---------- Pop-up a pantalla completa ---------- */
   .popup {
     position: fixed; inset: 0;
@@ -361,8 +372,101 @@
     50% { transform: translateY(6px); }
   }
 
+  /* ---------- Ventana de clave (Acto II) ---------- */
+  .velo {
+    position: fixed; inset: 0;
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 10, 15, .88);
+  }
+  .velo.abierto { display: flex; animation: entrada .18s ease-out; }
+  .ventana {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    padding: 24px 20px 22px;
+    text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--fondo-2));
+    border: 2px solid var(--latón);
+    border-radius: 6px;
+    box-shadow: 0 0 0 4px var(--fondo), 0 0 0 5px var(--latón-oscuro), 0 18px 40px rgba(0,0,0,.6);
+  }
+  .ventana.tiembla { animation: temblor .35s ease; }
+  @keyframes temblor {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  .clave-cerrar {
+    appearance: none;
+    position: absolute; top: 10px; right: 10px;
+    width: 50px; height: 50px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--fuente-texto);
+    font-size: 32px; font-weight: 700; line-height: 1;
+    color: var(--texto);
+    background: #4a1f1b;
+    border: 2px solid var(--rojo);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .clave-cerrar:active { background: var(--rojo); }
+  .clave-cerrar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ventana h2 {
+    font-family: var(--fuente-titulo);
+    font-weight: 800;
+    font-size: 26px;
+    line-height: 1.15;
+    margin: 0 56px 6px;
+    color: var(--latón);
+  }
+  .ventana p { margin: 0 0 18px; font-size: 22px; font-weight: 600; }
+  .campo-clave {
+    width: 100%;
+    height: 68px;
+    margin: 0 0 8px;
+    text-align: center;
+    font-family: var(--fuente-titulo);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    color: var(--texto);
+    background: #0b121a;
+    border: 3px solid var(--latón);
+    border-radius: 4px;
+  }
+  .campo-clave:focus { outline: 3px solid #fff; outline-offset: 2px; }
+  .msg-error {
+    min-height: 30px;
+    margin: 0 0 12px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--rojo);
+  }
+  .entrar {
+    appearance: none;
+    width: 100%;
+    min-height: 64px;
+    font-family: var(--fuente-titulo);
+    font-weight: 800;
+    font-size: 24px;
+    color: var(--texto);
+    background: linear-gradient(180deg, #264360, #1a2f43);
+    border: 2px solid var(--latón);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 0 var(--latón-oscuro), 0 8px 14px rgba(0,0,0,.4);
+    cursor: pointer;
+  }
+  .entrar:active { transform: translateY(4px); box-shadow: 0 0 0 var(--latón-oscuro); }
+  .entrar:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
   @media (prefers-reduced-motion: reduce) {
-    .popup.abierto, .continua b { animation: none; }
+    .popup.abierto, .continua b, .velo.abierto, .ventana.tiembla { animation: none; }
     .boton { transition: none; }
   }
 </style>
@@ -398,6 +502,20 @@
 
   <nav class="menu" id="menu" aria-label="Información del personaje"></nav>
 </main>
+
+<!-- Ventana para escribir la clave del Acto II -->
+<div class="velo" id="velo">
+  <div class="ventana" id="ventana" role="dialog" aria-modal="true" aria-labelledby="ventana-titulo">
+    <button class="clave-cerrar" id="clave-cerrar" type="button" aria-label="Cerrar">✕</button>
+    <h2 id="ventana-titulo"></h2>
+    <p>Introduce la clave</p>
+    <input class="campo-clave" id="campo-clave" type="text" name="codigo-acto" inputmode="text"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+           data-lpignore="true" data-1p-ignore data-form-type="other" aria-label="Clave">
+    <div class="msg-error" id="msg-error" role="alert"></div>
+    <button class="entrar" id="entrar" type="button">ENTRAR</button>
+  </div>
+</div>
 
 <!-- Pop-up a pantalla completa -->
 <div class="popup" id="popup" role="dialog" aria-modal="true" aria-labelledby="popup-titulo">
@@ -462,6 +580,24 @@ const PERSONAJE = {
   accion: [
     "ORDEN DE ACCIÓN: **5**",
     "* **ROBAR** (Si tu fuerza total es superior a la de tu oponente, ves todas las cartas en su poder y le robas una)."
+  ],
+
+  /* Claves de las secciones bloqueadas: nombre de la sección : "clave" */
+  claves: {
+    acto2: "banana",
+    acto3: "mango"
+  },
+
+  /* ACTO II: se ve solo si el jugador escribe su clave */
+  acto2: [
+    "* Aquí irá el texto del Acto II.",
+    "* Escríbelo igual que el resto: una frase por línea."
+  ],
+
+  /* ACTO III */
+  acto3: [
+    "* Aquí irá el texto del Acto III.",
+    "* Escríbelo igual que el resto: una frase por línea."
   ]
 };
 
@@ -472,7 +608,9 @@ const SECCIONES = [
   { clave: "recuerdos",    titulo: "¿Qué recuerdas?",     icono: "🧠" },
   { clave: "pertenencias", titulo: "Pertenencias",        icono: "🎒" },
   { clave: "objetivos",    titulo: "Objetivos",           icono: "🎯" },
-  { clave: "accion",       titulo: "Acción",              icono: "⚔️" }
+  { clave: "accion",       titulo: "Acción",              icono: "⚔️" },
+  { clave: "acto2",        titulo: "Acto II",             icono: "🎭", protegida: true },
+  { clave: "acto3",        titulo: "Acto III",            icono: "🔮", protegida: true }
 ];
 
 /* =====================================================================
@@ -483,11 +621,14 @@ const $ = id => document.getElementById(id);
 /* Sonido de los botones (archivo de la carpeta "audios") */
 const AUDIO_CLICK = "audios/click.mp3";
 const VOLUMEN_CLICK = 1;                 // de 0 a 1
-function reproducirClick() {
-  const a = new Audio(AUDIO_CLICK);
-  a.volume = VOLUMEN_CLICK;
+const AUDIO_CORRECT = "audios/correct.mp3";   // clave correcta
+const AUDIO_NOPE    = "audios/nope.mp3";      // clave incorrecta
+function reproducir(ruta, volumen) {
+  const a = new Audio(ruta);
+  a.volume = (volumen === undefined) ? 1 : volumen;
   a.play().catch(e => console.log("Audio bloqueado:", e));
 }
+function reproducirClick() { reproducir(AUDIO_CLICK, VOLUMEN_CLICK); }
 
 /* Pantalla principal */
 $("nombre").textContent = PERSONAJE.nombre;
@@ -531,7 +672,13 @@ SECCIONES.forEach(sec => {
   b.innerHTML = '<span class="icono" aria-hidden="true">' + sec.icono + '</span>' +
                 '<span class="texto"></span><span class="flecha" aria-hidden="true">›</span>';
   b.querySelector(".texto").textContent = sec.titulo;
-  b.addEventListener("click", () => { reproducirClick(); abrir(sec); });
+  sec.flecha = b.querySelector(".flecha");
+  sec.boton = b;
+  b.addEventListener("click", () => {
+    reproducirClick();
+    if (sec.protegida && !estaDesbloqueado(sec)) pedirClave(sec, b);
+    else abrir(sec);
+  });
   menu.appendChild(b);
 });
 
@@ -553,6 +700,81 @@ function formato(t) {
   t = t.replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, "<em>$1</em>");
   return t;
 }
+
+/* Secciones protegidas con clave.
+   La clave desbloqueada se guarda solo mientras la pestaña siga abierta
+   (sessionStorage): al cerrar la pestaña o la ventana, se olvida. */
+let memoriaDesbloqueo = {};              // por si el navegador no deja usar sessionStorage
+function claveSesion(sec) { return "mm_" + PERSONAJE.id + "_" + sec.clave + "_desbloqueado"; }
+function estaDesbloqueado(sec) {
+  try { if (sessionStorage.getItem(claveSesion(sec)) === "1") return true; } catch (e) {}
+  return !!memoriaDesbloqueo[sec.clave];
+}
+function desbloquear(sec) {
+  memoriaDesbloqueo[sec.clave] = true;
+  try { sessionStorage.setItem(claveSesion(sec), "1"); } catch (e) {}
+  actualizarCandado(sec);
+}
+function actualizarCandado(sec) {
+  if (!sec.protegida || !sec.flecha) return;
+  const libre = estaDesbloqueado(sec);
+  sec.flecha.textContent = libre ? "›" : "🔒";
+  sec.boton.classList.toggle("con-clave", !libre);   // rojo mientras esté bloqueado
+}
+
+/* Ventana de clave */
+const velo = $("velo");
+const ventana = $("ventana");
+const campoClave = $("campo-clave");
+const msgError = $("msg-error");
+let secPendiente = null;
+let botonClave = null;
+
+function pedirClave(sec, boton) {
+  secPendiente = sec;
+  botonClave = boton;
+  $("ventana-titulo").textContent = sec.titulo;
+  campoClave.value = "";
+  msgError.textContent = "";
+  velo.classList.add("abierto");
+  document.body.classList.add("bloqueado");
+  campoClave.focus();
+}
+function cerrarClave() {
+  velo.classList.remove("abierto");
+  document.body.classList.remove("bloqueado");
+  secPendiente = null;
+}
+function comprobarClave() {
+  if (!secPendiente) return;
+  const esperada = String((PERSONAJE.claves || {})[secPendiente.clave] || "").toLowerCase();
+  if (campoClave.value.trim().toLowerCase() === esperada) {
+    const sec = secPendiente;
+    reproducir(AUDIO_CORRECT);
+    desbloquear(sec);
+    cerrarClave();
+    if (botonClave) botonClave.focus();
+    setTimeout(() => abrir(sec), 0);     // entra directamente al contenido
+  } else {
+    reproducir(AUDIO_NOPE);
+    msgError.textContent = "Clave incorrecta";
+    campoClave.value = "";
+    ventana.classList.remove("tiembla");
+    void ventana.offsetWidth;            // reinicia la animación
+    ventana.classList.add("tiembla");
+    campoClave.focus();
+  }
+}
+$("entrar").addEventListener("click", comprobarClave);
+$("clave-cerrar").addEventListener("click", () => { reproducirClick(); cerrarClave(); });
+campoClave.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();                    // evita que ese mismo Enter pulse el botón X que recibe el foco al abrir el texto
+  comprobarClave();
+});
+campoClave.addEventListener("input", () => { msgError.textContent = ""; });
+velo.addEventListener("click", e => { if (e.target === velo) { reproducirClick(); cerrarClave(); } });
+SECCIONES.forEach(actualizarCandado);     // candado 🔒 en las secciones aún bloqueadas
 
 /* Pop-up */
 const popup = $("popup");
@@ -629,7 +851,10 @@ continua.addEventListener("click", () => {
   cuerpo.scrollBy({ top: cuerpo.clientHeight * 0.8, behavior: "smooth" });
 });
 window.addEventListener("popstate", () => cerrar(true));
-document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(false); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (velo.classList.contains("abierto")) cerrarClave(); else cerrar(false);
+});
 </script>
 </body>
 </html>
