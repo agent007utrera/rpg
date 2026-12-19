@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a24">
+<title>Profesor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #101a24;
+    --fondo-2: #172736;
+    --panel: #1c3042;
+    --latón: #d4ab4f;
+    --latón-oscuro: #7d6226;
+    --texto: #ece5d2;
+    --texto-suave: #aab7c2;
+    --rojo: #cf5a4a;
+    --verde: #4fb59a;
+    --fuente-titulo: "Cinzel", "Trajan Pro", Georgia, serif;
+    --fuente-texto: "Rajdhani", "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    font-family: var(--fuente-texto);
+    font-size: 20px;
+    line-height: 1.4;
+    color: var(--texto);
+    background-color: var(--fondo);
+    background-image:
+      radial-gradient(ellipse at 50% -10%, #28455c 0%, transparent 60%),
+      linear-gradient(rgba(212,171,79,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,171,79,.05) 1px, transparent 1px);
+    background-size: auto, 32px 32px, 32px 32px;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  body.bloqueado { overflow: hidden; }
+
+  .ficha {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 16px 36px;
+  }
+
+  /* ---------- Marco de personaje ---------- */
+  .marco {
+    position: relative;
+    background: linear-gradient(180deg, var(--panel), var(--fondo-2));
+    border: 2px solid var(--latón);
+    border-radius: 6px;
+    padding: 18px 16px 20px;
+    box-shadow: 0 0 0 4px var(--fondo), 0 0 0 5px var(--latón-oscuro), 0 18px 40px rgba(0,0,0,.45);
+  }
+  .marco::before, .marco::after {
+    content: "";
+    position: absolute;
+    width: 22px; height: 22px;
+    border: 3px solid var(--latón);
+  }
+  .marco::before { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
+  .marco::after  { bottom: -6px; right: -6px; border-left: 0; border-top: 0; }
+
+  .nombre {
+    font-family: var(--fuente-titulo);
+    font-weight: 800;
+    font-size: 34px;
+    line-height: 1.1;
+    text-align: center;
+    margin: 0 0 4px;
+    color: var(--latón);
+    text-shadow: 0 2px 0 rgba(0,0,0,.6);
+  }
+  .profesion {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--texto);
+    margin: 0 0 16px;
+  }
+
+  .retrato {
+    position: relative;
+    width: 42%;
+    max-width: 160px;
+    aspect-ratio: 3 / 4;
+    margin: 0 auto 18px;
+    border: 3px solid var(--latón);
+    outline: 2px solid var(--latón-oscuro);
+    outline-offset: 4px;
+    background: #0b121a;
+    overflow: hidden;
+  }
+  .retrato img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .retrato .sin-foto {
+    position: absolute; inset: 0;
+    display: none;
+    align-items: center; justify-content: center;
+    font-family: var(--fuente-titulo);
+    font-size: 80px;
+    color: var(--latón-oscuro);
+  }
+  .retrato.error img { display: none; }
+  .retrato.error .sin-foto { display: flex; }
+
+  /* ---------- Estadísticas ---------- */
+  .stats { display: grid; gap: 12px; }
+  .stat {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 10px;
+    background: rgba(0,0,0,.25);
+    border: 1px solid var(--latón-oscuro);
+    padding: 10px 12px;
+  }
+  .stat .etiqueta { font-size: 22px; font-weight: 700; }
+  .stat .valor {
+    font-family: var(--fuente-titulo);
+    font-weight: 800;
+    font-size: 28px;
+    color: var(--latón);
+  }
+  .barra {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+  }
+  .barra i {
+    height: 12px;
+    background: #0b121a;
+    border: 1px solid #33485a;
+    transform: skewX(-18deg);
+  }
+  .barra.continua-barra { display: block; background: #0b121a; border: 1px solid #33485a; transform: skewX(-18deg); }
+  .barra.continua-barra i { display: block; height: 12px; border: 0; transform: none; }
+  .barra i.on.fuerza { background: var(--rojo); border-color: #f08a7b; }
+  .barra i.on.habilidad { background: var(--verde); border-color: #8fe0c8; }
+
+  .dato-edad {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    background: rgba(0,0,0,.25);
+    border: 1px solid var(--latón-oscuro);
+    padding: 10px 12px;
+  }
+  .dato-edad .etiqueta { font-size: 22px; font-weight: 700; }
+  .dato-edad .valor { font-family: var(--fuente-titulo); font-weight: 800; font-size: 28px; color: var(--latón); }
+
+  /* ---------- Botones del menú ---------- */
+  .menu { display: grid; gap: 14px; margin-top: 24px; }
+
+  .boton {
+    appearance: none;
+    width: 100%;
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    font-family: var(--fuente-titulo);
+    font-weight: 600;
+    font-size: 22px;
+    color: var(--texto);
+    text-align: left;
+    background: linear-gradient(180deg, #264360, #1a2f43);
+    border: 2px solid var(--latón);
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 0 var(--latón-oscuro), 0 8px 14px rgba(0,0,0,.4);
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .boton:active {
+    transform: translateY(4px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 var(--latón-oscuro), 0 2px 6px rgba(0,0,0,.4);
+  }
+  .boton:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .boton .icono { font-size: 30px; width: 38px; text-align: center; flex: none; }
+  .boton .texto { flex: 1; }
+  .boton .flecha { color: var(--latón); font-size: 26px; flex: none; }
+
+  /* ---------- Pop-up a pantalla completa ---------- */
+  .popup {
+    position: fixed; inset: 0;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    background: var(--fondo);
+    background-image:
+      radial-gradient(ellipse at 50% -10%, #28455c 0%, transparent 60%),
+      linear-gradient(rgba(212,171,79,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,171,79,.05) 1px, transparent 1px);
+    background-size: auto, 32px 32px, 32px 32px;
+  }
+  .popup.abierto {
+    display: flex;
+    animation: entrada .18s ease-out;
+  }
+  @keyframes entrada {
+    from { opacity: 0; transform: scale(.96); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .popup-cabecera {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 18px;
+    background: linear-gradient(180deg, #264360, #1a2f43);
+    border-bottom: 3px solid var(--latón);
+    box-shadow: 0 6px 16px rgba(0,0,0,.5);
+  }
+  .popup-titulo {
+    font-family: var(--fuente-titulo);
+    font-weight: 800;
+    font-size: 26px;
+    margin: 0;
+    color: var(--latón);
+  }
+  .cerrar {
+    appearance: none;
+    flex: none;
+    width: 54px; height: 54px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--fuente-texto);
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--texto);
+    background: #4a1f1b;
+    border: 2px solid var(--rojo);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .cerrar:active { background: var(--rojo); }
+  .cerrar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  .popup-cuerpo {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 20px 18px calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  .popup-cuerpo ul {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 520px;
+  }
+  .popup-cuerpo li {
+    position: relative;
+    margin-bottom: 20px;
+    font-size: 22px;
+    line-height: 1.45;
+  }
+  .popup-cuerpo li.punto { padding-left: 34px; }
+  .popup-cuerpo li.punto::before {
+    content: "";
+    position: absolute;
+    left: 6px; top: .55em;
+    width: 12px; height: 12px;
+    background: var(--latón);
+    transform: rotate(45deg);
+  }
+  /* Los puntos seguidos van más juntos, como una lista */
+  .popup-cuerpo li.punto + li.punto { margin-top: -8px; }
+
+  /* Filas con tabulador: hora/título a la izquierda, texto alineado a la derecha */
+  .popup-cuerpo ul { display: grid; grid-template-columns: fit-content(38%) 1fr; column-gap: 16px; }
+  .popup-cuerpo li { grid-column: 1 / -1; }
+  .popup-cuerpo li.fila { display: grid; grid-template-columns: subgrid; align-items: start; }
+  @supports not (grid-template-columns: subgrid) {
+    .popup-cuerpo li.fila { grid-template-columns: 4.5em 1fr; column-gap: 16px; }
+  }
+  .fila-izq { color: var(--latón); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .popup-cuerpo strong { color: #fff3cf; font-weight: 700; }
+  .popup-cuerpo em { font-style: italic; }
+  .popup-cuerpo u { text-decoration-color: var(--latón); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+  /* Objetivos con casilla */
+  .popup-cuerpo li.objetivo { padding-left: 0; }
+  .popup-cuerpo li.objetivo::before { display: none; }
+  .objetivo label {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 12px;
+    background: rgba(0,0,0,.25);
+    border: 1px solid var(--latón-oscuro);
+    cursor: pointer;
+  }
+  .objetivo input {
+    position: absolute;
+    opacity: 0;
+    width: 1px; height: 1px;
+  }
+  .objetivo .casilla {
+    flex: none;
+    width: 38px; height: 38px;
+    margin-top: 2px;
+    border: 3px solid var(--latón);
+    background: #0b121a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--verde);
+  }
+  .objetivo .casilla::after { content: "✔"; display: none; }
+  .objetivo input:checked + .casilla { background: #12342d; border-color: var(--verde); }
+  .objetivo input:checked + .casilla::after { display: block; }
+  .objetivo input:checked ~ .objetivo-texto { color: var(--texto-suave); text-decoration: line-through; text-decoration-color: var(--verde); }
+  .objetivo input:focus-visible + .casilla { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* Indicador CONTINÚA */
+  .continua {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 46px 0 calc(14px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: linear-gradient(180deg, rgba(16,26,36,0), rgba(16,26,36,.96) 60%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+  .continua.visible { opacity: 1; pointer-events: auto; cursor: pointer; }
+  .continua span {
+    font-family: var(--fuente-titulo);
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--latón);
+    background: var(--fondo);
+    border: 2px solid var(--latón);
+    padding: 6px 20px;
+    border-radius: 4px;
+  }
+  .continua b {
+    font-size: 26px;
+    color: var(--latón);
+    animation: rebote 1.2s ease-in-out infinite;
+  }
+  @keyframes rebote {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .popup.abierto, .continua b { animation: none; }
+    .boton { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="ficha">
+  <section class="marco">
+    <h1 class="nombre" id="nombre"></h1>
+    <p class="profesion" id="profesion"></p>
+
+    <div class="retrato" id="retrato">
+      <img id="foto" alt="">
+      <div class="sin-foto" aria-hidden="true">?</div>
+    </div>
+
+    <div class="stats">
+      <div class="dato-edad">
+        <span class="etiqueta">Edad</span>
+        <span class="valor" id="edad"></span>
+      </div>
+      <div class="stat">
+        <span class="etiqueta">Fuerza base</span>
+        <span class="valor" id="fuerza-valor"></span>
+        <div class="barra" id="fuerza-barra"></div>
+      </div>
+      <div class="dato-edad">
+        <span class="etiqueta">Habilidad</span>
+        <span class="valor" id="habilidad-valor"></span>
+      </div>
+    </div>
+  </section>
+
+  <nav class="menu" id="menu" aria-label="Información del personaje"></nav>
+</main>
+
+<!-- Pop-up a pantalla completa -->
+<div class="popup" id="popup" role="dialog" aria-modal="true" aria-labelledby="popup-titulo">
+  <header class="popup-cabecera">
+    <h2 class="popup-titulo" id="popup-titulo"></h2>
+    <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
+  </header>
+  <div class="popup-cuerpo" id="popup-cuerpo"></div>
+  <div class="continua" id="continua" aria-hidden="true">
+    <span>CONTINÚA</span>
+    <b>▼</b>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   DATOS DEL PERSONAJE  ·  Edita solo esta parte para cada jugador
+   Cada frase entre comillas es un párrafo.
+     · Si empieza por "* " (asterisco y espacio) sale con viñeta.
+     · Si empieza por "[ ] " (corchetes con un espacio) sale con casilla para marcar.
+     · Si no lleva nada de eso sale como texto normal, sin viñeta.
+     · Con \t (tabulador) en medio, el texto se alinea en dos columnas: "19:00\tLlegada".
+     · Dentro de una frase: **negrita**, *cursiva*, __subrayado__, ***negrita+cursiva***.
+   ===================================================================== */
+const PERSONAJE = {
+  id: "personaje1",                 // identificador único (guarda los objetivos marcados)
+  nombre: "Profesor",
+  profesion: "Hombre",
+  edad: 35,
+  fuerza: 1,                        // valor actual de fuerza
+  fuerzaMax: 2,                    // máximo de la barra (pon el que quieras: 5, 10, 20, 100...)
+  habilidad: "Saber académico",         // una palabra (o frase corta)
+  foto: "images/profesor.jpg",
+
+  publica: [
+    "* Eres un investigador joven y apasionado que se ha convertido en la estrella de la facultad.",
+    "* Coleccionas textos académicos de diversa índole, pero tu especialidad es el folclore",
+    "* Tu belleza atrae la atención de colegas y alumnas por igual. Sin embargo, lo único que te interesa son tus estudios."
+  ],
+  secretos: [
+    "TEXTO",
+    "TEXTO",
+    "* TEXTO"
+  ],
+  recuerdos: [
+    "18:00\tComienza la cena.",
+    "20:00\tComienza la sesión de espiritismo. El __AYUDANTE DE LA MÉDIUM__ llega tarde.",
+    "22:00\tCharlas con los asistentes, sobre todo con el __SEÑOR__, el __AYUDANTE DE LA MÉDIUM__ y la __PERIODISTA__.",
+    "00:00\tTe asalta un repentino ataque de sueño cuando llegas a la habitación, y te quedas dormido."
+  ],
+  pertenencias: [
+    "* **Nota de la médium**: Está firmada por la __MÉDIUM__ e incluye el siguiente mensaje: *¿Puedes venir más tarde a mi habitación? Quiero que eches un vistazo a algo que he encontrado.*",
+    "* **Plano antiguo**: Ilustra la disposición de la mansión con todos sus detalles. Puedes acceder al pasadizo secreto que conduce a la torre. Y también robas la pista especial B sin pagar un marcador de investigación por ella.",
+    "* **Nota del PROFESOR**: La nota señala que los adoradores de ciertas terribles deidades se reconocen entre sí mostrándose réplicas de antiguas figurillas de sus dioses.",
+    "* **Manuscrito antiguo**: El manuscrito indica que aquellas personas con sangre de bruja en las venas reciben un anillo muy especial como herencia familiar."
+  ],
+  objetivos: [
+    "[ ] TEXTO",
+    "[ ] TEXTO",
+    "[ ] TEXTO"
+  ],
+  accion: [
+    "ORDEN DE ACCIÓN: **5**",
+    "* **ROBAR** (Si tu fuerza total es superior a la de tu oponente, ves todas las cartas en su poder y le robas una)."
+  ]
+};
+
+/* Secciones del menú (orden y textos de los botones) */
+const SECCIONES = [
+  { clave: "publica",      titulo: "Información pública", icono: "📜" },
+  { clave: "secretos",     titulo: "Tus secretos",        icono: "🗝️" },
+  { clave: "recuerdos",    titulo: "¿Qué recuerdas?",     icono: "🧠" },
+  { clave: "pertenencias", titulo: "Pertenencias",        icono: "🎒" },
+  { clave: "objetivos",    titulo: "Objetivos",           icono: "🎯" },
+  { clave: "accion",       titulo: "Acción",              icono: "⚔️" }
+];
+
+/* =====================================================================
+   CÓDIGO  ·  No hace falta tocar nada de aquí hacia abajo
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+
+/* Sonido de los botones (archivo de la carpeta "audios") */
+const AUDIO_CLICK = "audios/click.mp3";
+const VOLUMEN_CLICK = 1;                 // de 0 a 1
+function reproducirClick() {
+  const a = new Audio(AUDIO_CLICK);
+  a.volume = VOLUMEN_CLICK;
+  a.play().catch(e => console.log("Audio bloqueado:", e));
+}
+
+/* Pantalla principal */
+$("nombre").textContent = PERSONAJE.nombre;
+$("profesion").textContent = PERSONAJE.profesion;
+$("edad").textContent = PERSONAJE.edad;
+document.title = PERSONAJE.nombre + " · Murder Mystery";
+
+const foto = $("foto");
+foto.alt = "Retrato de " + PERSONAJE.nombre;
+foto.addEventListener("error", () => $("retrato").classList.add("error"));
+foto.src = PERSONAJE.foto;
+
+function pintarBarra(idBarra, idValor, valor, max, clase) {
+  $(idValor).textContent = valor + " / " + max;
+  const barra = $(idBarra);
+  if (max <= 12) {
+    // Pocos puntos: una casilla por cada punto
+    for (let i = 1; i <= max; i++) {
+      const seg = document.createElement("i");
+      seg.className = clase + (i <= valor ? " on" : "");
+      barra.appendChild(seg);
+    }
+  } else {
+    // Máximo grande: una sola barra que se llena en proporción
+    barra.classList.add("continua-barra");
+    const seg = document.createElement("i");
+    seg.className = clase + " on";
+    seg.style.width = Math.max(0, Math.min(100, (valor / max) * 100)) + "%";
+    barra.appendChild(seg);
+  }
+}
+pintarBarra("fuerza-barra", "fuerza-valor", PERSONAJE.fuerza, PERSONAJE.fuerzaMax || 10, "fuerza");
+$("habilidad-valor").textContent = PERSONAJE.habilidad;
+
+/* Botones del menú */
+const menu = $("menu");
+SECCIONES.forEach(sec => {
+  const b = document.createElement("button");
+  b.className = "boton";
+  b.type = "button";
+  b.innerHTML = '<span class="icono" aria-hidden="true">' + sec.icono + '</span>' +
+                '<span class="texto"></span><span class="flecha" aria-hidden="true">›</span>';
+  b.querySelector(".texto").textContent = sec.titulo;
+  b.addEventListener("click", () => { reproducirClick(); abrir(sec); });
+  menu.appendChild(b);
+});
+
+/* Almacenamiento de objetivos marcados (si el navegador lo permite) */
+function claveObjetivo(c, i) { return "mm_" + PERSONAJE.id + "_" + c + "_" + i; }
+function leerMarca(c, i) {
+  try { return localStorage.getItem(claveObjetivo(c, i)) === "1"; } catch (e) { return false; }
+}
+function guardarMarca(c, i, v) {
+  try { localStorage.setItem(claveObjetivo(c, i), v ? "1" : "0"); } catch (e) {}
+}
+
+/* Formato dentro del texto: **negrita**, *cursiva*, __subrayado__ */
+function formato(t) {
+  t = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  t = t.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>");
+  t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  t = t.replace(/__(.+?)__/g, "<u>$1</u>");
+  t = t.replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, "<em>$1</em>");
+  return t;
+}
+
+/* Pop-up */
+const popup = $("popup");
+const cuerpo = $("popup-cuerpo");
+const continua = $("continua");
+let ultimoBoton = null;
+
+function abrir(sec) {
+  $("popup-titulo").textContent = sec.titulo;
+  cuerpo.innerHTML = "";
+  const ul = document.createElement("ul");
+
+  (PERSONAJE[sec.clave] || []).forEach((txt, i) => {
+    const li = document.createElement("li");
+    if (/^\[\s?\]\s/.test(txt)) {
+      li.className = "objetivo";
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = leerMarca(sec.clave, i);
+      input.addEventListener("change", () => guardarMarca(sec.clave, i, input.checked));
+      const casilla = document.createElement("span");
+      casilla.className = "casilla";
+      const t = document.createElement("span");
+      t.className = "objetivo-texto";
+      t.innerHTML = formato(txt.replace(/^\[\s?\]\s+/, ""));
+      label.append(input, casilla, t);
+      li.appendChild(label);
+    } else if (/^\*\s/.test(txt)) {
+      li.className = "punto";
+      li.innerHTML = formato(txt.replace(/^\*\s+/, ""));
+    } else if (txt.indexOf("\t") !== -1) {
+      li.className = "fila";
+      const partes = txt.split("\t");
+      const izq = document.createElement("span");
+      izq.className = "fila-izq";
+      izq.innerHTML = formato(partes.shift());
+      const der = document.createElement("span");
+      der.innerHTML = formato(partes.join(" "));
+      li.append(izq, der);
+    } else {
+      li.innerHTML = formato(txt);
+    }
+    ul.appendChild(li);
+  });
+  cuerpo.appendChild(ul);
+
+  ultimoBoton = document.activeElement;
+  popup.classList.add("abierto");
+  document.body.classList.add("bloqueado");
+  cuerpo.scrollTop = 0;
+  actualizarIndicador();
+  $("cerrar").focus();
+  history.pushState({ popup: true }, "");
+}
+
+function cerrar(desdeAtras) {
+  if (!popup.classList.contains("abierto")) return;
+  popup.classList.remove("abierto");
+  document.body.classList.remove("bloqueado");
+  if (!desdeAtras && history.state && history.state.popup) history.back();
+  if (ultimoBoton) ultimoBoton.focus();
+}
+
+function actualizarIndicador() {
+  const restante = cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight;
+  continua.classList.toggle("visible", restante > 16);
+}
+
+$("cerrar").addEventListener("click", () => { reproducirClick(); cerrar(false); });
+cuerpo.addEventListener("scroll", actualizarIndicador, { passive: true });
+window.addEventListener("resize", actualizarIndicador);
+continua.addEventListener("click", () => {
+  cuerpo.scrollBy({ top: cuerpo.clientHeight * 0.8, behavior: "smooth" });
+});
+window.addEventListener("popstate", () => cerrar(true));
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(false); });
+</script>
+</body>
+</html>

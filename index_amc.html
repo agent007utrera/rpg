@@ -285,9 +285,51 @@ const JUGADORES = [
 ];
 
 /* =====================================================================
+   SONIDOS  ·  Archivos de la carpeta "audios"
+   ===================================================================== */
+const AUDIO_CLICK   = "audios/click.mp3";     // al pulsar un personaje o cerrar la ventana
+const AUDIO_INTRO   = "audios/intro.mp3";     // música de fondo (en bucle)
+const AUDIO_CORRECT = "audios/correct.mp3";   // clave correcta
+const AUDIO_NOPE    = "audios/nope.mp3";      // clave incorrecta
+
+// Música de fondo: pon aquí el audio que quieras, o "" para que no haya música
+const MUSICA_FONDO = AUDIO_INTRO;
+
+// Milisegundos que espera tras acertar la clave, para que se oiga el sonido antes de cambiar de página (1800 = 1,8 s)
+const ESPERA_ACIERTO = 1800;
+
+// Volumen de cada audio (de 0 a 1: 1 = máximo, 0.5 = mitad, 0 = silencio)
+const VOLUMEN = {
+  [AUDIO_CLICK]:   1,
+  [AUDIO_INTRO]:   0.9,
+  [AUDIO_CORRECT]: 1,
+  [AUDIO_NOPE]:    1
+};
+
+/* =====================================================================
    CÓDIGO  ·  No hace falta tocar nada de aquí hacia abajo
    ===================================================================== */
 const $ = id => document.getElementById(id);
+
+function crearAudio(ruta) {
+  const a = new Audio(ruta);
+  a.volume = (VOLUMEN[ruta] !== undefined) ? VOLUMEN[ruta] : 1;
+  return a;
+}
+function reproducir(ruta) {
+  crearAudio(ruta).play().catch(e => console.log("Audio bloqueado:", e));
+}
+function reproducirClick() { reproducir(AUDIO_CLICK); }
+
+/* Música de fondo: el navegador solo la deja sonar tras el primer toque en pantalla */
+let musica = null;
+function iniciarMusica() {
+  if (!MUSICA_FONDO) return;
+  if (!musica) { musica = crearAudio(MUSICA_FONDO); musica.loop = true; }
+  if (musica.paused) musica.play().catch(() => {});
+}
+document.addEventListener("pointerdown", iniciarMusica);
+iniciarMusica();
 
 $("titulo").textContent = JUEGO;
 document.title = JUEGO;
@@ -321,7 +363,7 @@ JUGADORES.forEach(j => {
   cand.textContent = "🔒";
 
   b.append(mini, nom, cand);
-  b.addEventListener("click", () => pedirClave(j, b));
+  b.addEventListener("click", () => { reproducirClick(); pedirClave(j, b); });
   lista.appendChild(b);
 });
 
@@ -332,10 +374,12 @@ const campo = $("clave");
 const msgError = $("error");
 let actual = null;
 let botonOrigen = null;
+let entrando = false;
 
 function pedirClave(jugador, boton) {
   actual = jugador;
   botonOrigen = boton;
+  entrando = false;
   $("ventana-nombre").textContent = jugador.nombre;
   campo.value = "";
   msgError.textContent = "";
@@ -345,6 +389,7 @@ function pedirClave(jugador, boton) {
 }
 
 function cerrar() {
+  reproducirClick();
   velo.classList.remove("abierto");
   document.body.classList.remove("bloqueado");
   actual = null;
@@ -352,10 +397,16 @@ function cerrar() {
 }
 
 function comprobar() {
-  if (!actual) return;
+  if (!actual || entrando) return;
   if (campo.value.trim() === String(actual.clave)) {
-    window.location.href = actual.pagina;
+    // CLAVE CORRECTA: suena y, un momento después, entra a su página
+    entrando = true;
+    reproducir(AUDIO_CORRECT);
+    const destino = actual.pagina;
+    setTimeout(() => { window.location.href = destino; }, ESPERA_ACIERTO);
   } else {
+    // CLAVE INCORRECTA: sonido, mensaje y sacudida
+    reproducir(AUDIO_NOPE);
     msgError.textContent = "Clave incorrecta";
     campo.value = "";
     ventana.classList.remove("tiembla");
@@ -378,6 +429,7 @@ window.addEventListener("pageshow", () => {
   velo.classList.remove("abierto");
   document.body.classList.remove("bloqueado");
   actual = null;
+  entrando = false;
 });
 </script>
 </body>
