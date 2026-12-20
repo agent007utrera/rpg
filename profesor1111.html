@@ -304,6 +304,49 @@
   .popup-cuerpo em { font-style: italic; }
   .popup-cuerpo u { text-decoration-color: var(--latón); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
+  /* Nombres de jugadores con foto flotante */
+  .popup-cuerpo u.jugador-nombre {
+    color: #fff3cf;
+    text-decoration-color: var(--latón);
+    cursor: pointer;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .foto-flotante {
+    position: fixed;
+    z-index: 300;
+    display: none;
+    width: 140px;
+    padding: 6px 6px 8px;
+    text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--fondo-2));
+    border: 2px solid var(--latón);
+    box-shadow: 0 0 0 3px var(--fondo), 0 10px 24px rgba(0,0,0,.65);
+    pointer-events: none;
+  }
+  .foto-flotante .marco-foto {
+    position: relative;
+    width: 126px; height: 126px;
+    background: #0b121a;
+    border: 1px solid var(--latón-oscuro);
+    overflow: hidden;
+  }
+  .foto-flotante img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  .foto-flotante .sin-foto {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    font-family: var(--fuente-titulo); font-size: 48px; color: var(--latón-oscuro);
+  }
+  .foto-flotante.error img { display: none; }
+  .foto-flotante.error .sin-foto { display: flex; }
+  .foto-flotante .quien {
+    margin-top: 6px;
+    font-family: var(--fuente-titulo);
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.15;
+    color: var(--latón);
+  }
+
   /* Objetivos con casilla */
   .popup-cuerpo li.objetivo { padding-left: 0; }
   .popup-cuerpo li.objetivo::before { display: none; }
@@ -541,12 +584,12 @@
      · Dentro de una frase: **negrita**, *cursiva*, __subrayado__, ***negrita+cursiva***.
    ===================================================================== */
 const PERSONAJE = {
-  id: "personaje1",                 // identificador único (guarda los objetivos marcados)
+  id: "profesor1111",                 // identificador único (guarda los objetivos marcados)
   nombre: "Profesor",
   profesion: "Hombre",
   edad: 35,
   fuerza: 1,                        // valor actual de fuerza
-  fuerzaMax: 2,                    // máximo de la barra (pon el que quieras: 5, 10, 20, 100...)
+  fuerzaMax: 1,                    // máximo de la barra (pon el que quieras: 5, 10, 20, 100...)
   habilidad: "Saber académico",         // una palabra (o frase corta)
   foto: "images/profesor.jpg",
 
@@ -611,6 +654,24 @@ const SECCIONES = [
   { clave: "accion",       titulo: "Acción",              icono: "⚔️" },
   { clave: "acto2",        titulo: "Acto II",             icono: "🎭", protegida: true },
   { clave: "acto3",        titulo: "Acto III",            icono: "🔮", protegida: true }
+];
+
+/* Jugadores cuyo nombre, escrito con __subrayado__, enseña su foto al tocarlo.
+     nombre : como se ve en la foto flotante
+     foto   : imagen
+     alias  : otras formas de escribirlo en los textos (opcional)
+   Se reconoce sin importar mayúsculas, tildes ni el "EL"/"LA" delante:
+   __PERIODISTA__, __la periodista__ y __LA PERIODISTA__ funcionan igual. */
+const JUGADORES_FOTO = [
+  { nombre: "EL CHÓFER",                foto: "images/chofer.jpg" },
+  { nombre: "LA PERIODISTA",            foto: "images/periodista.jpg" },
+  { nombre: "EL MARIDO",                foto: "images/marido.jpg" },
+  { nombre: "LA ESPOSA",                foto: "images/esposa.jpg" },
+  { nombre: "EL SEÑOR",                 foto: "images/senor.jpg" },
+  { nombre: "LA HIJA ADOPTIVA",         foto: "images/hija.jpg",     alias: ["HIJA"] },
+  { nombre: "EL AYUDANTE DE LA MÉDIUM", foto: "images/ayudante.jpg", alias: ["AYUDANTE"] },
+  { nombre: "LA PINTORA",               foto: "images/pintora.jpg" },
+  { nombre: "EL PROFESOR",              foto: "images/profesor.jpg" }
 ];
 
 /* =====================================================================
@@ -692,11 +753,25 @@ function guardarMarca(c, i, v) {
 }
 
 /* Formato dentro del texto: **negrita**, *cursiva*, __subrayado__ */
+function normalizarNombre(x) {
+  return x.replace(/<[^>]*>/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase().replace(/^(EL|LA|LOS|LAS)\s+/, "").replace(/\s+/g, " ").trim();
+}
+function buscarJugadorFoto(x) {
+  const buscado = normalizarNombre(x);
+  return JUGADORES_FOTO.findIndex(j =>
+    normalizarNombre(j.nombre) === buscado ||
+    (j.alias || []).some(a => normalizarNombre(a) === buscado));
+}
+
 function formato(t) {
   t = t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   t = t.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>");
   t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  t = t.replace(/__(.+?)__/g, "<u>$1</u>");
+  t = t.replace(/__(.+?)__/g, (m, x) => {
+    const i = buscarJugadorFoto(x);
+    return i >= 0 ? '<u class="jugador-nombre" data-j="' + i + '">' + x + '</u>' : "<u>" + x + "</u>";
+  });
   t = t.replace(/\*([^\s*](?:[^*]*[^\s*])?)\*/g, "<em>$1</em>");
   return t;
 }
@@ -832,6 +907,7 @@ function abrir(sec) {
 }
 
 function cerrar(desdeAtras) {
+  ocultarFoto();
   if (!popup.classList.contains("abierto")) return;
   popup.classList.remove("abierto");
   document.body.classList.remove("bloqueado");
@@ -843,6 +919,66 @@ function actualizarIndicador() {
   const restante = cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight;
   continua.classList.toggle("visible", restante > 16);
 }
+
+/* Foto flotante al pasar el cursor o tocar un nombre de jugador */
+const fotoFlotante = document.createElement("div");
+fotoFlotante.className = "foto-flotante";
+fotoFlotante.innerHTML = '<div class="marco-foto"><img alt=""><div class="sin-foto" aria-hidden="true">?</div></div><div class="quien"></div>';
+document.body.appendChild(fotoFlotante);
+const fotoImg = fotoFlotante.querySelector("img");
+fotoImg.addEventListener("error", () => fotoFlotante.classList.add("error"));
+let nombreActivo = null;
+
+function mostrarFoto(el) {
+  const j = JUGADORES_FOTO[+el.dataset.j];
+  if (!j) return;
+  nombreActivo = el;
+  fotoFlotante.classList.remove("error");
+  fotoImg.src = j.foto;
+  fotoFlotante.querySelector(".quien").textContent = j.nombre;
+  fotoFlotante.style.display = "block";
+
+  const w = fotoFlotante.offsetWidth, h = fotoFlotante.offsetHeight;
+  const rects = el.getClientRects();
+  const caja = el.getBoundingClientRect();
+  const primera = rects[0] || caja, ultima = rects[rects.length - 1] || caja;
+  const cabecera = 90;                                   // espacio ocupado por el título fijo de arriba
+  let top;
+  if (primera.top - cabecera >= h + 10) top = primera.top - h - 10;      // arriba
+  else top = ultima.bottom + 10;                                         // abajo
+  top = Math.max(8, Math.min(top, window.innerHeight - h - 8));
+  const centro = primera.left + primera.width / 2;
+  const left = Math.max(8, Math.min(centro - w / 2, window.innerWidth - w - 8));
+  fotoFlotante.style.top = top + "px";
+  fotoFlotante.style.left = left + "px";
+}
+function ocultarFoto() {
+  fotoFlotante.style.display = "none";
+  nombreActivo = null;
+}
+
+// Ratón: al pasar por encima
+cuerpo.addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return;
+  const el = e.target.closest && e.target.closest(".jugador-nombre");
+  if (el) mostrarFoto(el);
+});
+cuerpo.addEventListener("pointerout", e => {
+  if (e.pointerType !== "mouse") return;
+  const el = e.target.closest && e.target.closest(".jugador-nombre");
+  if (el) ocultarFoto();
+});
+// Dedo (y ratón): al tocar el nombre aparece; al tocar fuera o volver a tocar, desaparece
+document.addEventListener("click", e => {
+  const el = e.target.closest && e.target.closest(".jugador-nombre");
+  if (el) {
+    e.preventDefault();                                  // por si el nombre está dentro de un objetivo con casilla
+    if (nombreActivo === el) ocultarFoto(); else mostrarFoto(el);
+  } else {
+    ocultarFoto();
+  }
+});
+cuerpo.addEventListener("scroll", ocultarFoto, { passive: true });
 
 $("cerrar").addEventListener("click", () => { reproducirClick(); cerrar(false); });
 cuerpo.addEventListener("scroll", actualizarIndicador, { passive: true });
